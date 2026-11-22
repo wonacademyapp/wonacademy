@@ -226,13 +226,13 @@
     support() { if (isIOS && !isStandalone()) return "needs-home-screen"; return ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window) ? "ok" : "unsupported"; },
     permission() { return "Notification" in window ? Notification.permission : "denied"; },
     async isOn() { try { const r = swReg || (await navigator.serviceWorker.ready); const s = await r.pushManager.getSubscription(); return !!s && Notification.permission === "granted"; } catch (e) { return false; } },
-    async enable(teacherId) {
+    async enable(teacherId, office, extra) {
       const perm = await Notification.requestPermission(); if (perm !== "granted") return false;
       const r = swReg || (await navigator.serviceWorker.ready);
       let s = await r.pushManager.getSubscription();
       if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
       const j = s.toJSON(); const id = "p" + Array.from(new TextEncoder().encode(j.endpoint)).reduce((h, c) => ((h * 31 + c) >>> 0), 7).toString(36) + j.endpoint.length;
-      await db.collection("pushsubs").doc(id).set({ teacherId: teacherId || "", email: (meCache && meCache.email) || "", sub: j, ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString() });
+      await db.collection("pushsubs").doc(id).set(Object.assign({ teacherId: teacherId || "", office: !!office, email: (meCache && meCache.email) || "", sub: j, ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString() }, extra || {}));
       return true;
     },
     badge(n) {

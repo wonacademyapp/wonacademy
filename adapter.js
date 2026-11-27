@@ -241,6 +241,54 @@
     },
   };
 
+  /* ---------------- Google Classroom: homework goes straight from the teacher's device to Classroom ---------------- */
+  /* Needs GOOGLE_CLIENT_ID in config.js (a public OAuth "Web application" client id from Google Cloud). Nothing is stored on our server. */
+  const GC_ID = (window.WA_CONFIG && window.WA_CONFIG.GOOGLE_CLIENT_ID) || "";
+  const GC_SCOPES = "https://www.googleapis.com/auth/classroom.coursework.students https://www.googleapis.com/auth/classroom.rosters.readonly https://www.googleapis.com/auth/drive.file";
+  let gisP = null, gTok = null, gExp = 0, gClient = null, gWait = null;
+  const loadGis = () => gisP || (gisP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = () => res(); s.onerror = () => { gisP = null; rej(new Error("Google sign-in couldn't load")); }; document.head.appendChild(s); }));
+  if (GC_ID) loadGis().catch(() => {});
+  function gToken() {
+    if (gTok && Date.now() < gExp - 60000) return Promise.resolve(gTok);
+    if (!GC_ID) return Promise.reject(new Error("Google Classroom isn't set up yet (GOOGLE_CLIENT_ID is missing in config.js)"));
+    return loadGis().then(() => new Promise((res, rej) => {
+      gWait = { res, rej };
+      if (!gClient) gClient = google.accounts.oauth2.initTokenClient({ client_id: GC_ID, scope: GC_SCOPES,
+        callback: (r) => { const w = gWait; gWait = null; if (!w) return; if (r.error) return w.rej(new Error(r.error_description || r.error)); gTok = r.access_token; gExp = Date.now() + (Number(r.expires_in) || 3600) * 1000; w.res(gTok); },
+        error_callback: (e) => { const w = gWait; gWait = null; if (w) w.rej(new Error(e && e.type === "popup_closed" ? "Google sign-in was closed" : e && e.type === "popup_failed_to_open" ? "the Google sign-in window was blocked — allow pop-ups and try again" : "Google sign-in failed")); } });
+      gClient.requestAccessToken({ prompt: "" });
+    }));
+  }
+  async function gFetch(url, opt) {
+    const t = await gToken(); opt = opt || {};
+    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + t }, opt.headers || {}) }));
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { gTok = null; }
+    if (!r.ok) { const m = (j.error && j.error.message) || ("Google error " + r.status); throw new Error(r.status === 403 ? "Google says no access (" + m + ") — is this teacher's Google account a teacher in that class?" : r.status === 404 ? "class or student not found in Google Classroom (" + m + ")" : m); }
+    return j;
+  }
+  window.WA_GCLASS = {
+    ready() { return !!GC_ID; },
+    async send({ courseId, email, title, text, files }) {
+      await gToken();
+      let uid = "";
+      if (email) { const st = await gFetch("https://classroom.googleapis.com/v1/courses/" + encodeURIComponent(courseId) + "/students/" + encodeURIComponent(email)); uid = st.userId || ""; }
+      const mats = [];
+      for (const f of files || []) {
+        const fd = new FormData();
+        fd.append("metadata", new Blob([JSON.stringify({ name: f.name || "homework" })], { type: "application/json" }));
+        fd.append("file", f);
+        const up = await gFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name", { method: "POST", body: fd });
+        mats.push({ driveFile: { driveFile: { id: up.id }, shareMode: "VIEW" } });
+      }
+      const body = { title: title || "Homework", description: text || "", workType: "ASSIGNMENT", state: "PUBLISHED" };
+      if (mats.length) body.materials = mats;
+      if (uid) { body.assigneeMode = "INDIVIDUAL_STUDENTS"; body.individualStudentsOptions = { studentIds: [uid] }; }
+      const cw = await gFetch("https://classroom.googleapis.com/v1/courses/" + encodeURIComponent(courseId) + "/courseWork", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { id: cw.id || "", url: cw.alternateLink || "" };
+    },
+  };
+
   /* ---------------- the window.claude shim the app expects ---------------- */
   const ns = { db, user, assets, downloads };
   window.claude = { use: async (name) => { if (!(name in ns)) return null; await sessionReady; if (name === "user") await me(); return ns[name]; } };

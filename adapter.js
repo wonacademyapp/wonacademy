@@ -214,6 +214,9 @@
     },
   };
 
+  /* ---------------- who signed in (office only; needs the SQL function wa_signins) ---------------- */
+  window.WA_SIGNINS = async () => { if (!sb) return null; try { await sessionReady; const { data, error } = await sb.rpc("wa_signins"); return error ? null : (data || []); } catch (e) { return null; } };
+
   /* ---------------- push notifications + icon number ---------------- */
   const VAPID_PUBLIC = "BOwEUrNDXBdf6WdP-Ft3TFbkGXYOxwKNCOJqhnAFr8Wopikw0WcrB8r3nj7vaedVkTKd8U8CvbrdbYzZyIjTSPs";
   let swReg = null;

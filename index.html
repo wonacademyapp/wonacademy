@@ -5321,8 +5321,10 @@ function wkAckOpen(tid){const td=today();return arr("weekacks").filter(a=>a.tid=
 function treatAsShared(l){return !l.pub&&!S.settings.pubStart}
 function lensOn(){return !!(lock&&!lock.none)||["teacherview","studentview","parentview"].includes(view)}
 function setLens(){const raw=S.rawLessons||S.lessons;if(tplMode&&view==="teachers"){S.lessons=tplLessons();return}if(tplMode&&view!=="teachers"){tplMode=false;week=tplReal||week}if(!lensOn()){S.lessons=raw;return}const o={};
+  /* families keep seeing a shared cancellation; the teacher's "OK" only removes it from the teacher's page */
+  const famLens=lock&&!lock.none?(lock.role==="student"||lock.role==="parent"):(view==="studentview"||view==="parentview");
   for(const id in raw){const l=raw[id];let v=null;if(pubLive(l)){const po=pubOff(l);v=Object.assign({},l,l.pub,{status:po||(OFFN.includes(l.status)?"scheduled":l.status)})}else if(treatAsShared(l))v=l;if(!v)continue;
-    if(OFFN.includes(v.status)){if(pubLive(l)&&l.offSeen!==v.status)o[id]=Object.assign({},v,{offNotice:true});continue}
+    if(OFFN.includes(v.status)){if(pubLive(l)&&(famLens||l.offSeen!==v.status))o[id]=Object.assign({},v,{offNotice:true});continue}
     if(!freesRoom(v)||v.status==="cancelled"||v.status==="tnoshow")o[id]=v}
   {const td0=today();arr("lessondel").forEach(x=>{if(!x||!x.pub||x.offSeen==="cancel"||raw[x.lessonId]||!validDate(x.pub.date)||x.pub.date<addDays(td0,-14))return;const p=x.pub,id="del-"+x.lessonId;
     o[id]=Object.assign({},p,{id,teacherId:p.subTeacherId||p.teacherId,subTeacherId:"",status:"cancel",removed:true,delId:x.id,offSeen:x.offSeen||"",offNotice:true,pub:Object.assign({},p,{sharedAt:x.at,off:"cancel"}),updatedAt:x.at})})}

@@ -2701,7 +2701,9 @@ function spRowHtml(r){r=r||{};return `<div class="spr-row"><select class="spr-on
 function wireSpRows(m){const box=m.querySelector("#spr-list");const w=()=>{box.querySelectorAll(".spr-del").forEach(b=>b.onclick=()=>b.closest(".spr-row").remove());box.querySelectorAll("select").forEach(comboize)};w();
   m.querySelector("#spr-add").onclick=()=>{box.insertAdjacentHTML("beforeend",spRowHtml());w();const n=box.lastElementChild.querySelector(".combo-in")||box.lastElementChild.querySelector("select");n&&n.focus()}}
 function readSpRows(m){return [...m.querySelectorAll("#spr-list .spr-row")].map(r=>({on:r.querySelector(".spr-on").value,rate:Number(r.querySelector(".spr-rate").value)||0,unit:r.querySelector(".spr-unit").value})).filter(r=>r.on&&r.rate)}
-function tvWeekCalc(tid,mon){const doc=S.payroll[payWeekId(tid,mon)],t=S.teachers[tid],end=addDays(mon,6);
+/* teacher My hours: from the real lessons, like Teacher Payroll (not only the lessons shared with the teacher) */
+function tvWeekCalc(tid,mon){return withRawLessons(()=>tvWeekCalc0(tid,mon))}
+function tvWeekCalc0(tid,mon){const doc=S.payroll[payWeekId(tid,mon)],t=S.teachers[tid],end=addDays(mon,6);
   const ls=arr("lessons").filter(l=>validDate(l.date)&&l.date>=mon&&l.date<=end&&(tst(l)==="done"||tst(l)==="absent")&&l.trial!=="free_nopay"&&((l.tRec&&l.tRec.by)||(l.status==="changed"&&l.subTeacherId)||l.teacherId)===tid);
   return {doc,mins:ls.reduce((a,l)=>a+(Number(l.duration)||0),0),wage:ls.reduce((a,l)=>a+lessonWage(l,t),0)}}
 function payWeekId(tid,mon){return "w-"+tid+"-"+mon.replace(/-/g,"")}
@@ -5667,7 +5669,10 @@ function billPaidSnap(b){const st=S.students[b.studentId],p=planOf(st);const o={
 function billUnpaidClear(){return {paidAmount:null,paidDates:null,paidDate:"",paidPart:null}}
 /* how the lesson fee was worked out, in plain words (student and parent view) */
 const fwOpen=new Set();
-function feeExplainHtml(st,b,any){if(!st||!b)return "";const p=planOf(st),mon=monthLabel(b.month).split(" ")[0],rows=[];let total=null;
+/* families: the fee explanation is worked out from the real lessons (like Tuition Fees), not only the lessons shared with them */
+function withRawLessons(fn){const k=S.lessons;if(!S.rawLessons||k===S.rawLessons)return fn();S.lessons=S.rawLessons;try{return fn()}finally{S.lessons=k}}
+function feeExplainHtml(st,b,any){return withRawLessons(()=>feeExplainHtml0(st,b,any))}
+function feeExplainHtml0(st,b,any){if(!st||!b)return "";const p=planOf(st),mon=monthLabel(b.month).split(" ")[0],rows=[];let total=null;
   if(p&&["monthly","lesson"].includes(p.type)&&(p.days||[]).length){const ml=missLastFor(st,b.month,b),bc=billCalc(st,b.month,b.dates||{},ml.n,b);
     if(bc){bc.rows.forEach(r=>{let lab=r[0],det=r[1];if(lab==="Missed last month (paid)"){const pm=monthLabel(addMonth(b.month,-1)).split(" ")[0];lab=seeFromS(b.studentId)&&b.month<=seeFromS(b.studentId).slice(0,7)?"Taken off (lessons from before)":"Missed in "+pm+(ml.list&&ml.list.length?" ("+ml.list.map(l=>dLabel(l.date)).join(", ")+")":"");det=det.replace(/ \((last month's price per lesson|price of a lesson)\)/,"")}
       if(lab==="Fewer lessons"){const nd=(billDates(st,b.month,b.dates||{},b)||[]).filter(x=>x.kind==="reg"&&!BD_ON(x.st)).map(x=>dLabel(x.d));lab="Lessons not happening"+(nd.length?" ("+nd.join(", ")+")":"")}if(r[2]===money(0))return;rows.push([lab,det,r[2]])});total=bc.amount}}

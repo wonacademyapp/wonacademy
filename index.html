@@ -15,15 +15,22 @@
    Show one big button that opens the real browser (director 13 Dec). KakaoTalk: its own "open outside" link; Android: Chrome via an intent link;
    iPhone (other apps): the one tap needed. */
 (function(){try{var ua=navigator.userAgent||"",kakao=/KAKAOTALK/i.test(ua),inapp=kakao||/Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|Snapchat|musical_ly|BytedanceWebview|; wv\)/i.test(ua);
- if(!inapp||window.matchMedia&&matchMedia("(display-mode: standalone)").matches)return;
+ /* director 14 Dec: a scanned QR code opens in the phone's own browser → the same big button there too:
+    Android browsers that aren't Chrome (Samsung Internet …) → "Open in Chrome"; iPhone browsers that aren't Safari (Chrome, Firefox …) → "Open in Safari" */
+ var other=!inapp&&(/Android/i.test(ua)&&/SamsungBrowser|Firefox|OPR\/|EdgA|MiuiBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|YaBrowser|Whale|DuckDuckGo|Silk/i.test(ua)
+   ||/iPhone|iPad|iPod/i.test(ua)&&/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\/|Whale|Brave/i.test(ua));
+ if((!inapp&&!other)||window.matchMedia&&matchMedia("(display-mode: standalone)").matches)return;
  var ios=/iPhone|iPad|iPod/i.test(ua),lang=(navigator.language||"en").slice(0,2),L=lang==="ko"?"ko":lang==="cs"||lang==="sk"?"cs":"en",url=location.href;
  var T={en:{t:"Open the app in "+(ios?"Safari":"Chrome"),b:"This page opened inside another app. To install Won Academy, open it in "+(ios?"Safari":"Chrome")+".",h:"Tap ⋯ (or the share icon) → “Open in Safari”."},
         ko:{t:(ios?"Safari":"Chrome")+"에서 열기",b:"다른 앱 안에서 열렸어요. Won Academy를 설치하려면 "+(ios?"Safari":"Chrome")+"에서 열어 주세요.",h:"⋯ (또는 공유 아이콘) → “Safari로 열기”를 누르세요."},
         cs:{t:"Otevřít v "+(ios?"Safari":"Chromu"),b:"Stránka se otevřela v jiné aplikaci. Pro instalaci Won Academy ji otevřete v "+(ios?"Safari":"Chromu")+".",h:"Klepněte na ⋯ (nebo ikonu sdílení) → „Otevřít v Safari“."}}[L];
- var go=kakao?"kakaotalk://web/openExternal?url="+encodeURIComponent(url):(!ios?"intent://"+url.replace(/^https?:\/\//,"")+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end":"");
+ var B=ios?"Safari":"Chrome";if(other)T.b={en:"To install Won Academy on your phone, open it in "+B+".",ko:"휴대폰에 Won Academy를 설치하려면 "+B+"에서 열어 주세요.",cs:"Pro instalaci Won Academy do telefonu ji otevřete v "+(ios?"Safari":"Chromu")+"."}[L];
+ /* iPhone: x-safari-https:// opens Safari (iOS 17+); older iPhones: the small note under the button */
+ var iosH={en:"If nothing happens: copy app.wonacademy.cz and open it in Safari.",ko:"아무 일도 일어나지 않으면: app.wonacademy.cz 를 복사해서 Safari에서 열어 주세요.",cs:"Pokud se nic nestane: zkopírujte app.wonacademy.cz a otevřete ji v Safari."}[L];
+ var go=kakao?"kakaotalk://web/openExternal?url="+encodeURIComponent(url):(!ios?"intent://"+url.replace(/^https?:\/\//,"")+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end":"x-safari-"+url.replace(/^http:/,"https:"));
  var show=function(){var d=document.createElement("div");d.id="wa-inapp";d.setAttribute("role","alert");
   d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#1d3f7a;color:#fff;padding:14px 16px 16px;font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)";
-  d.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:4px">📱 '+T.t+'</div><div style="margin-bottom:10px">'+T.b+'</div>'+(go?'<a href="'+go+'" style="display:block;text-align:center;background:#fff;color:#1d3f7a;font-weight:800;font-size:17px;padding:12px;border-radius:10px;text-decoration:none">'+T.t+' →</a>':'<div style="background:#fff;color:#1d3f7a;font-weight:700;padding:10px 12px;border-radius:10px">'+T.h+'</div>');
+  d.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:4px">📱 '+T.t+'</div><div style="margin-bottom:10px">'+T.b+'</div>'+(go?'<a href="'+go+'" style="display:block;text-align:center;background:#fff;color:#1d3f7a;font-weight:800;font-size:17px;padding:12px;border-radius:10px;text-decoration:none">'+T.t+' →</a>':'<div style="background:#fff;color:#1d3f7a;font-weight:700;padding:10px 12px;border-radius:10px">'+T.h+'</div>')+(ios&&!kakao?'<div style="margin-top:8px;font-size:13px;opacity:.9">'+(inapp?T.h:iosH)+'</div>':'');
   document.body.appendChild(d);document.body.style.paddingTop=d.offsetHeight+"px"};
  if(kakao){location.href=go}
  if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}catch(e){}})();

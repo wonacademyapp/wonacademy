@@ -25,14 +25,14 @@
 
   /* sign-in screen in English, Korean or Czech (remembers the choice made in the app) */
   const TX = {
-    en: { intro: "Sign in with your email. We'll email you a sign-in code (and a link).", send: "Send me a sign-in code", typeCode: "Type the code from the email here:", signIn: "Sign in",
-      bad: "Please check your email address — it looks incomplete (for example, …@gmail.com).", sending: "Sending…", noSend: "Couldn't send the email: ", sent: (n) => "✓ Email sent from " + n + " (check spam too).", again: "Send a new code",
+    en: { intro: "Sign in with your email. We'll email you a sign-in code — copy it and paste it here.", send: "Send me a sign-in code", typeCode: "Copy the code from the email and paste it here:", signIn: "Sign in", paste: "📋 Paste the code", other: "Use another email",
+      bad: "Please check your email address — it looks incomplete (for example, …@gmail.com).", sending: "Sending…", noSend: "Couldn't send the email: ", sent: (n) => "✓ Email sent from " + n + " (check spam too). Open it, copy the code, come back here.", again: "Send a new code",
       whole: "Please type the whole code.", checking: "Checking…", wrong: "That code didn't work. Check it, or send a new code. ", email: "Email", code: "Sign-in code" },
-    ko: { intro: "이메일로 로그인하세요. 로그인 코드(와 링크)를 이메일로 보내 드려요.", send: "로그인 코드 받기", typeCode: "이메일로 받은 코드를 여기에 입력하세요:", signIn: "로그인",
-      bad: "이메일 주소를 확인해 주세요 — 완전하지 않은 것 같아요 (예: …@gmail.com).", sending: "보내는 중…", noSend: "이메일을 보내지 못했어요: ", sent: (n) => "✓ " + n + "에서 이메일을 보냈어요 (스팸함도 확인하세요).", again: "새 코드 받기",
+    ko: { intro: "이메일로 로그인하세요. 로그인 코드를 이메일로 보내 드려요 — 코드를 복사해서 여기에 붙여 넣으세요.", send: "로그인 코드 받기", typeCode: "이메일의 코드를 복사해서 여기에 붙여 넣으세요:", signIn: "로그인", paste: "📋 코드 붙여넣기", other: "다른 이메일 사용",
+      bad: "이메일 주소를 확인해 주세요 — 완전하지 않은 것 같아요 (예: …@gmail.com).", sending: "보내는 중…", noSend: "이메일을 보내지 못했어요: ", sent: (n) => "✓ " + n + "에서 이메일을 보냈어요 (스팸함도 확인하세요). 이메일에서 코드를 복사한 뒤 여기로 돌아오세요.", again: "새 코드 받기",
       whole: "코드를 모두 입력해 주세요.", checking: "확인 중…", wrong: "코드가 맞지 않아요. 다시 확인하거나 새 코드를 받으세요. ", email: "이메일", code: "로그인 코드" },
-    cs: { intro: "Přihlaste se e-mailem. Pošleme vám přihlašovací kód (a odkaz).", send: "Poslat přihlašovací kód", typeCode: "Sem napište kód z e-mailu:", signIn: "Přihlásit se",
-      bad: "Zkontrolujte prosím e-mailovou adresu — zdá se neúplná (například …@gmail.com).", sending: "Odesílám…", noSend: "E-mail se nepodařilo odeslat: ", sent: (n) => "✓ E-mail od " + n + " odeslán (zkontrolujte i spam).", again: "Poslat nový kód",
+    cs: { intro: "Přihlaste se e-mailem. Pošleme vám přihlašovací kód — zkopírujte ho a vložte sem.", send: "Poslat přihlašovací kód", typeCode: "Zkopírujte kód z e-mailu a vložte ho sem:", signIn: "Přihlásit se", paste: "📋 Vložit kód", other: "Použít jiný e-mail",
+      bad: "Zkontrolujte prosím e-mailovou adresu — zdá se neúplná (například …@gmail.com).", sending: "Odesílám…", noSend: "E-mail se nepodařilo odeslat: ", sent: (n) => "✓ E-mail od " + n + " odeslán (zkontrolujte i spam). Otevřete ho, zkopírujte kód a vraťte se sem.", again: "Poslat nový kód",
       whole: "Napište prosím celý kód.", checking: "Ověřuji…", wrong: "Kód nefunguje. Zkontrolujte ho, nebo si pošlete nový. ", email: "E-mail", code: "Přihlašovací kód" },
   };
   const LNG = (() => { try { const v = localStorage.getItem("wa_lang"); if (v && TX[v]) return v; } catch (e) {} const n = (navigator.language || "").slice(0, 2).toLowerCase(); return TX[n] ? n : "en"; })();
@@ -47,14 +47,23 @@
       <button type="submit">${LT.send}</button><div class="msg" role="status">${message || ""}</div>
       <div class="code" hidden><p style="margin-top:16px">${LT.typeCode}</p>
       <input type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" aria-label="${LT.code}" maxlength="10">
-      <button type="button" class="vbtn">${LT.signIn}</button><div class="msg vmsg" role="status"></div></div>
+      ${navigator.clipboard && navigator.clipboard.readText ? `<button type="button" class="pbtn" style="background:#fff;color:#2f5bd3;border:1.5px solid #2f5bd3;margin-bottom:8px">${LT.paste}</button>` : ""}
+      <button type="button" class="vbtn">${LT.signIn}</button><a href="#" class="oth" style="display:block;margin-top:10px;font-size:13px;color:#5b6270">${LT.other}</a><div class="msg vmsg" role="status"></div></div>
       <p class="langs" style="margin:18px 0 0;font-size:13px;color:#5b6270">${[["en", "English"], ["ko", "한국어"], ["cs", "Čeština"]].map(([k, l]) => k === LNG ? `<b>${l}</b>` : `<a href="#" data-l="${k}" style="color:#2f5bd3">${l}</a>`).join(" · ")}</p></form>`;
     const go = () => document.body.appendChild(d);
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
     d.querySelectorAll("[data-l]").forEach((a) => a.onclick = (e) => { e.preventDefault(); try { localStorage.setItem("wa_lang", a.dataset.l); } catch (x) {} location.reload(); });
     const f = d.querySelector("form"), msg = d.querySelector(".msg"), btn = d.querySelector("button[type=submit]");
     const codeBox = d.querySelector(".code"), codeIn = codeBox.querySelector("input"), vbtn = d.querySelector(".vbtn"), vmsg = d.querySelector(".vmsg");
+    /* the code is sent to the email app: remember it for 1 hour, so coming back (even after the phone reloads the app) shows the code box again */
     let sentTo = "";
+    const keep = (e) => { try { if (e) localStorage.setItem("wa_otp", JSON.stringify({ e, t: Date.now() })); else localStorage.removeItem("wa_otp"); } catch (x) {} };
+    const showCode = () => { codeBox.hidden = false; btn.textContent = LT.again; };
+    try { const k = JSON.parse(localStorage.getItem("wa_otp") || "null"); if (k && k.e && Date.now() - k.t < 3600e3) { sentTo = k.e; f.querySelector("input[type=email]").value = k.e; showCode(); } } catch (x) {}
+    const pbtn = d.querySelector(".pbtn");
+    if (pbtn) pbtn.onclick = async () => { try { const s = (await navigator.clipboard.readText() || "").replace(/\D/g, ""); if (s) { codeIn.value = s; if (s.length >= 6) verify(); } else codeIn.focus(); } catch (x) { codeIn.focus(); } };
+    codeIn.addEventListener("paste", () => setTimeout(() => { const s = codeIn.value.replace(/\D/g, ""); codeIn.value = s; if (s.length >= 6) verify(); }, 0));
+    d.querySelector(".oth").onclick = (e) => { e.preventDefault(); keep(""); location.reload(); };
     f.onsubmit = async (e) => {
       e.preventDefault(); const email = f.querySelector("input[type=email]").value.trim().toLowerCase(); if (!email) return;
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) { msg.className = "msg err"; msg.textContent = LT.bad; return; }
@@ -62,7 +71,7 @@
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
       btn.disabled = false;
       if (error) { msg.className = "msg err"; msg.textContent = LT.noSend + error.message; }
-      else { sentTo = email; msg.className = "msg ok"; msg.textContent = LT.sent(name); codeBox.hidden = false; btn.textContent = LT.again; codeIn.focus(); }
+      else { sentTo = email; keep(email); msg.className = "msg ok"; msg.textContent = LT.sent(name); showCode(); codeIn.focus(); }
     };
     const verify = async () => {
       const token = codeIn.value.replace(/\D/g, ""); if (!sentTo || token.length < 6) { vmsg.className = "msg vmsg err"; vmsg.textContent = LT.whole; return; }
@@ -70,6 +79,7 @@
       const { error } = await sb.auth.verifyOtp({ email: sentTo, token, type: "email" });
       vbtn.disabled = false;
       if (error) { vmsg.className = "msg vmsg err"; vmsg.textContent = LT.wrong + "(" + error.message + ")"; }
+      else keep("");
     };
     vbtn.onclick = verify;
     codeIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); verify(); } });

@@ -4390,11 +4390,13 @@ function mkGroup(r){const A=mkGroupAll(r);if(A.length<2)return A;const g=r.grp||
 /* the whole family request counts as seen by the office once any part of it is */
 const mkLocked=r=>!!r&&(r.status==="offered"||mkGroup(r).some(x=>x.oViewedAt||x.status==="offered"));
 function mkReqBtn(l){const r=mkReqOf(l.id);if(r&&r.status==="booked")return "";
+  /* director 14 Dec: already booked by the school, but that week isn't shared yet → no "Choose times" (the date stays hidden until shared) */
+  {const raw=S.rawLessons||S.lessons,x=raw[l.id];if(x&&x.makeupTo&&raw[x.makeupTo])return `<span class="muted sv-mkarr2">The school is arranging it</span>`}
   if(r&&r.status==="suggested")return `<div class="sv-mksug"><b>The school suggests:</b>${(r.sugg||[]).map((s,i)=>`<button type="button" class="btn sm" data-mksugok="${esc(l.id)}|${i}">${esc(dLabel(s.date))} ${esc(s.time)}</button>`).join("")}${r.suggMsg?`<div class="muted" style="font-size:12.5px"><span data-noi18n>${esc(r.suggMsg)}</span></div>`:""}<button type="button" class="linkbtn" data-mkreq="${esc(l.id)}">Choose other times</button></div>`;
   const asked=r?`<span class="sv-mkslots">${(r.slots||[]).map(s=>`<span>${esc(mkSlotTxt(s))}</span>`).join("")}</span>`:"";
   if(mkLocked(r))return `<span class="sv-mkreq">✓ Times sent · ${(r.slots||[]).length}</span>${asked}<span class="muted sv-mkarr2">The school is arranging it</span>`;
   return r?`<span class="sv-mkreq">✓ Times sent · ${(r.slots||[]).length}</span>${asked}<button type="button" class="linkbtn" data-mkreq="${esc(l.id)}">Change</button>`:`<button type="button" class="btn sm sv-mkask" data-mkreq="${esc(l.id)}">🗓 Choose times that suit you</button>`}
-function openMkReq(lid){const raw=S.rawLessons||S.lessons,l=raw[lid];if(!l)return;const r=mkReqOf(lid)||{};if(r.lessonId&&mkLocked(r)){toast("The school is already arranging it.");return}const tmr=today();
+function openMkReq(lid){const raw=S.rawLessons||S.lessons,l=raw[lid];if(!l)return;if(l.makeupTo&&raw[l.makeupTo]){toast("The school is already arranging it.");return}const r=mkReqOf(lid)||{};if(r.lessonId&&mkLocked(r)){toast("The school is already arranging it.");return}const tmr=today();
   const others=mkFamPending(lid),inGrp=new Set(mkGroup(mkReqOf(lid)).map(x=>x.lessonId));
   const row=s=>`<div class="mkr-row"><input type="date" class="mkr-d" min="${tmr}" value="${esc(s.date||"")}" aria-label="Date">${mkTimeSel("mkr-f",s.from||"")}<span class="muted">–</span>${mkTimeSel("mkr-t",s.to||"")}<button type="button" class="btn sm ghost" data-mkrdel aria-label="Remove">✕</button></div>`;
   const m=modal(`<div class="mh"><h2 style="margin:0">Make-up lesson</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
